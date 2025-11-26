@@ -5,110 +5,142 @@ import java.util.Scanner;
 
 public class NorthwindTraders {
     public static void main(String[] args) throws ClassNotFoundException {
+        // Check for command line arguments for username and password
         if (args.length != 2) {
-            System.out.println("Application needs a username and password to run.");
+            System.out.println("Application needs two arguments to run: " +
+                    "java com.pluralsight.Main <username> <password>");
             System.exit(1);
         }
 
         String username = args[0];
         String password = args[1];
 
-        Class.forName("com.mysql.cj.jdbc.Driver");
-        Connection connection = null;
-        PreparedStatement preparedStatement = null;
-        ResultSet results = null;
-            try {
-                connection = DriverManager.getConnection("jdbc:mysql://localhost:3306/northwind", username, password);
-                while (true) {
-                    System.out.println("What do you want to do?");
-                    System.out.println("""
-                            1) Display all products
-                            2) Display all customers
-                            0) Exit
-                            """);
-                    Scanner scanner = new Scanner(System.in);
-                    int input = scanner.nextInt();
-                    if (input == 0) return;
-                    String query;
-                    switch (input) {
-                        case 1 -> query = """
-                                SELECT ProductID, ProductName, UnitPrice, UnitsInStock FROM products;
-                                """;
-                        case 2 -> query = """
-                                SELECT ContactName, CompanyName, City, Country, Phone FROM customers
-                                ORDER BY Country;
-                                """;
-                        default -> {
-                            System.out.println("Please enter a valid input");
-                            continue;
-                        }
-                    }
+        Scanner scanner = new Scanner(System.in);
 
-                    preparedStatement = connection.prepareStatement(query);
+        while (true) {
+            System.out.println("What do you want to do?");
+            System.out.println("1) Display all products");
+            System.out.println("2) Display all customers");
+            System.out.println("3) Display products based on category");
+            System.out.println("0) Exit");
+            System.out.print("Select an option: ");
 
-                    results = preparedStatement.executeQuery();
+            int choice = scanner.nextInt();
 
-                    if (input == 1) {
-                        while (results.next()) {
-                            System.out.printf("""
-                                            Product ID: %d%n\
-                                            Name: %s%n\
-                                            Price: %.2f%n\
-                                            Stock: %d%n%n------------------
-                                            
-                                            """,
-                                    results.getInt("ProductID"),
-                                    results.getString("ProductName"),
-                                    results.getDouble("UnitPrice"),
-                                    results.getInt("UnitsInStock"));
-                        }
-                    } else {
-                        while (results.next()) {
-                            System.out.printf("""
-                                            Contact Name: %s%n\
-                                            Company Name: %s%n\
-                                            City: %s%n\
-                                            Country: %s%n\
-                                            Phone: %s%n%n------------------
-                                            """,
-                                    results.getString("ContactName"),
-                                    results.getString("CompanyName"),
-                                    results.getString("City"),
-                                    results.getString("Country"),
-                                    results.getString("Phone"));
-                        }
-                    }
+            switch (choice) {
+                case 1 -> displayAllProducts(username, password);
+                case 2 -> displayAllCustomers(username, password);
+                case 3 -> displayAllCategories(username, password);
+                case 0 -> {
+                    System.out.println("Exiting...");
+                    return;
                 }
+                default -> System.out.println("Invalid option. Please try again.");
             }
-        catch (Exception e) {
-            e.printStackTrace();
-            System.err.println("Enter a number please");
         }
-        finally {
-            if (results != null) {
-                try {
-                    results.close();
-                    System.err.println("Closed result");
-                } catch (SQLException e) {
-                    e.printStackTrace();
+    }
+
+    private static void displayAllProducts(String username, String password) {
+
+        try{
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            String query = "SELECT ProductID, ProductName, UnitPrice, UnitsInStock FROM products";
+            try (Connection connection = DriverManager.getConnection(
+                    "jdbc:mysql://localhost:3306/northwind", username, password);
+                PreparedStatement statement = connection.prepareStatement(query)){
+                try(ResultSet results = statement.executeQuery()) {
+                    while (results.next()) {
+                        int productId = results.getInt("ProductID");
+                        String productName = results.getString("ProductName");
+                        double unitPrice = results.getDouble("UnitPrice");
+                        int unitsInStock = results.getInt("UnitsInStock");
+
+                        System.out.println("Product ID: " + productId);
+                        System.out.println("Product Name: " + productName);
+                        System.out.println("Unit Price: " + unitPrice);
+                        System.out.println("Units In Stock: " + unitsInStock);
+                        System.out.println("-----------------------------------------");
+                    }
                 }
             }
-            if (preparedStatement != null) {
-                try {
-                    preparedStatement.close();
-                    System.err.println("Closed statement");
-                } catch (SQLException e) {
-                    e.printStackTrace();
+        } catch (ClassNotFoundException | SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static void displayAllCustomers(String username, String password) {
+        try{
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            String query = "SELECT ContactName, CompanyName, City, Country, Phone FROM Customers ORDER BY Country";
+            try (Connection connection = DriverManager.getConnection(
+                    "jdbc:mysql://localhost:3306/northwind", username, password);
+                PreparedStatement statement = connection.prepareStatement(query)){
+                try (ResultSet results = statement.executeQuery()) {
+                    while (results.next()) {
+                        String contactName = results.getString("ContactName");
+                        String companyName = results.getString("CompanyName");
+                        String city = results.getString("City");
+                        String country = results.getString("Country");
+                        String phone = results.getString("Phone");
+
+                        System.out.println("Contact Name: " + contactName);
+                        System.out.println("Company Name: " + companyName);
+                        System.out.println("City: " + city);
+                        System.out.println("Country: " + country);
+                        System.out.println("Phone: " + phone);
+                        System.out.println("-----------------------------------------");
+                    }
                 }
             }
-            if (connection != null) {
-                try {
-                    connection.close();
-                    System.err.println("Closed connection");
-                } catch (SQLException e) {
-                    e.printStackTrace();
+
+        } catch (ClassNotFoundException | SQLException e) {
+            e.printStackTrace();
+        }
+    }
+    private static void displayAllCategories(String username, String password){
+        try{
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            String query = "SELECT CategoryID, CategoryName FROM categories";
+            try(Connection connection = DriverManager.getConnection("jdbc:mysql://localhost:3306/northwind", username, password);
+            PreparedStatement statement = connection.prepareStatement(query)){
+                try(ResultSet results = statement.executeQuery()){
+                    while (results.next()) {
+                        int categoryID = results.getInt("CategoryID");
+                        String categoryName = results.getString("CategoryName");
+                        System.out.println("Category ID: " + categoryID);
+                        System.out.println("Category Name: " + categoryName);
+                    }
+                }
+                Scanner scanner = new Scanner(System.in);
+                System.out.println("Enter category ID");
+                int categoryID = scanner.nextInt();
+                displayProductsInCategory(connection, categoryID);
+            }
+
+        } catch (ClassNotFoundException | SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static void displayProductsInCategory(Connection connection, int categoryID){
+        String query = "SELECT ProductID, ProductName, UnitPrice, UnitsInStock FROM products WHERE categoryID = ?";
+        try(PreparedStatement statement = connection.prepareStatement(query)){
+            statement.setInt(1, categoryID);
+            try(ResultSet results = statement.executeQuery()){
+                while(results.next()){
+                    int productId = results.getInt("ProductID");
+                    String productName = results.getString("ProductName");
+                    double unitPrice = results.getDouble("UnitPrice");
+                    int unitsInStock = results.getInt("UnitsInStock");
+                    System.out.println("Product ID: " + productId);
+                    System.out.println("Product Name: " + productName);
+                    System.out.println("Unit Price: " + unitPrice);
+                    System.out.println("Units In Stock: " + unitsInStock);
+                    System.out.println("-----------------------------------------");
                 }
             }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 }
